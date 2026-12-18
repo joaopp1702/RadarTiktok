@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar TikTok Shop</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#111114',
+              850: '#16161a',
+              800: '#1c1c21',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Scrollbar sutil no dark mode */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    /* Remove setas padrão dos inputs numéricos em alguns navegadores se desejar visual limpo */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.4;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-zinc-700 selection:text-white">
+
+  <!-- Container Principal -->
+  <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-zinc-800/80 pb-5">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 border border-zinc-700/80">
+            <svg class="h-4 w-4 text-zinc-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <h1 class="text-xl font-semibold tracking-tight text-zinc-100">Radar TikTok Shop</h1>
+        </div>
+        <p class="mt-1 text-sm text-zinc-400">Ranking local para decidir quais produtos gravar primeiro.</p>
+      </div>
+
+      <!-- Ações de Backup (Exportar / Importar JSON) -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btnExportar"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-zinc-800 bg-surface-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 hover:border-zinc-700 active:scale-[0.98]"
+        >
+          <svg class="h-3.5 w-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Exportar JSON
+        </button>
+
+        <label
+          for="inputImportar"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-surface-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 hover:border-zinc-700 active:scale-[0.98]"
+        >
+          <svg class="h-3.5 w-3.5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Importar JSON
+        </label>
+        <input id="inputImportar" type="file" accept="application/json,.json" class="hidden" />
+      </div>
+    </header>
+
+    <!-- Toast de feedback (substitui alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-zinc-100 shadow-2xl transition-all duration-200"></div>
+
+    <!-- Modal de confirmação para exclusão (sem confirm()) -->
+    <div id="modalConfirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <div class="w-full max-w-sm rounded-xl border border-zinc-800 bg-surface-900 p-5 shadow-2xl">
+        <h3 class="text-sm font-semibold text-zinc-100">Excluir produto?</h3>
+        <p id="modalConfirmText" class="mt-1.5 text-xs text-zinc-400">Essa ação remove o item do seu navegador.</p>
+        <div class="mt-5 flex justify-end gap-2">
+          <button
+            id="btnCancelDelete"
+            type="button"
+            class="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800"
+          >
+            Cancelar
+          </button>
+          <button
+            id="btnConfirmDelete"
+            type="button"
+            class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-red-500"
+          >
+            Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cards de Resumo -->
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="rounded-xl border border-zinc-800/80 bg-surface-900 p-4">
+        <p class="text-xs font-medium text-zinc-400">Total cadastrados</p>
+        <p id="statTotal" class="mt-1.5 text-2xl font-semibold tracking-tight text-zinc-100">0</p>
+      </div>
+      <div class="rounded-xl border border-zinc-800/80 bg-surface-900 p-4">
+        <p class="text-xs font-medium text-emerald-400/90">Gravar agora</p>
+        <p id="statGravar" class="mt-1.5 text-2xl font-semibold tracking-tight text-emerald-400">0</p>
+      </div>
+      <div class="rounded-xl border border-zinc-800/80 bg-surface-900 p-4">
+        <p class="text-xs font-medium text-amber-400/90">Testar 1 vídeo</p>
+        <p id="statTestar" class="mt-1.5 text-2xl font-semibold tracking-tight text-amber-400">0</p>
+      </div>
+      <div class="rounded-xl border border-zinc-800/80 bg-surface-900 p-4">
+        <p class="text-xs font-medium text-red-400/90">Não gravar</p>
+        <p id="statNaoGravar" class="mt-1.5 text-2xl font-semibold tracking-tight text-red-400">0</p>
+      </div>
+    </section>
+
+    <!-- Grid Principal: Formulário + Gráficos -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+      <!-- Formulário de Cadastro / Edição -->
+      <section class="lg:col-span-5 rounded-xl border border-zinc-800/80 bg-surface-900 p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="formTitle" class="text-sm font-semibold text-zinc-100">Adicionar produto</h2>
+          <button
+            id="btnCancelarEdicao"
+            type="button"
+            class="hidden text-xs font-medium text-zinc-400 hover:text-zinc-200 transition"
+          >
+            Cancelar edição
+          </button>
+        </div>
+
+        <form id="produtoForm" class="space-y-4">
+          <input type="hidden" id="editId" value="" />
+
+          <!-- Nome e Categoria -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="nome" class="block text-xs font-medium text-zinc-400 mb-1">Nome do produto *</label>
+              <input
+                id="nome"
+                type="text"
+                required
+                placeholder="Ex: Organizador compacto"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="categoria" class="block text-xs font-medium text-zinc-400 mb-1">Categoria</label>
+              <input
+                id="categoria"
+                type="text"
+                placeholder="Ex: Pesca, Casa, Ferramentas"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- Tendências: Pedidos e CTR -->
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <label for="pedidos" class="block text-xs font-medium text-zinc-400 mb-1">Pedidos *</label>
+              <input
+                id="pedidos"
+                type="number"
+                required
+                min="0"
+                step="1"
+                placeholder="0"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="pedidosVar" class="block text-xs font-medium text-zinc-400 mb-1">Var. Pedidos</label>
+              <input
+                id="pedidosVar"
+                type="number"
+                step="1"
+                value="0"
+                placeholder="+/-"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="ctr" class="block text-xs font-medium text-zinc-400 mb-1">CTR (%) *</label>
+              <input
+                id="ctr"
+                type="number"
+                required
+                min="0"
+                step="0.1"
+                placeholder="0.0"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="ctrVar" class="block text-xs font-medium text-zinc-400 mb-1">Var. CTR</label>
+              <input
+                id="ctrVar"
+                type="number"
+                step="0.1"
+                value="0"
+                placeholder="+/-"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- Tendências: Criadores e Carrinhos -->
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <label for="criadores" class="block text-xs font-medium text-zinc-400 mb-1">Criadores *</label>
+              <input
+                id="criadores"
+                type="number"
+                required
+                min="0"
+                step="1"
+                placeholder="0"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="criadoresVar" class="block text-xs font-medium text-zinc-400 mb-1">Var. Criadores</label>
+              <input
+                id="criadoresVar"
+                type="number"
+                step="1"
+                value="0"
+                placeholder="+/-"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="carrinhos" class="block text-xs font-medium text-zinc-400 mb-1">Carrinhos *</label>
+              <input
+                id="carrinhos"
+                type="number"
+                required
+                min="0"
+                step="1"
+                placeholder="0"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="carrinhosVar" class="block text-xs font-medium text-zinc-400 mb-1">Var. Carrinhos</label>
+              <input
+                id="carrinhosVar"
+                type="number"
+                step="1"
+                value="0"
+                placeholder="+/-"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- Execução e Status -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="facilidade" class="block text-xs font-medium text-zinc-400 mb-1">Facilidade de gravar</label>
+              <select
+                id="facilidade"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 focus:border-zinc-500 focus:outline-none"
+              >
+                <option value="rapido">Rápido (+5 pts)</option>
+                <option value="medio">Médio (+3 pts)</option>
+                <option value="trabalhoso">Trabalhoso (0 pts)</option>
+              </select>
+            </div>
+            <div>
+              <label for="status" class="block text-xs font-medium text-zinc-400 mb-1">Status</label>
+              <select
+                id="status"
+                class="w-full rounded-lg border border-zinc-800 bg-surface-950 px-3 py-2 text-sm text-zinc-100 focus:border-zinc-500 focus:outline-none"
+              >
+                <option value="analisado">Analisado</option>
+                <option value="para_gravar">Para gravar</option>
+                <option value="gravado">Gravado</option>
+                <option value="descartado">Descartado</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Checkbox em mãos -->
+          <label class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-zinc-800/80 bg-surface-950 px-3 py-2.5 text-xs font-medium text-zinc-300 hover:border-zinc-700 transition">
+            <input
+              id="emMaos"
+              type="checkbox"
+              class="h-4 w-4 rounded border-zinc-700 bg-zinc-900 accent-zinc-200"
+            />
+            Já tenho o produto em mãos (+5 pts no Score)
+          </label>
+
+          <!-- Botão Submit -->
+          <button
+            id="btnSubmit"
+            type="submit"
+            class="w-full rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-white active:scale-[0.99]"
+          >
+            Salvar produto
+          </button>
+        </form>
+      </section>
+
+      <!-- Área dos Gráficos (Chart.js) -->
+      <section class="lg:col-span-7 flex flex-col gap-6">
+        <!-- Gráfico 1: Score dos produtos -->
+        <div class="flex-1 rounded-xl border border-zinc-800/80 bg-surface-900 p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-zinc-100">Score por produto (0–100)</h2>
+            <span class="text-[11px] text-zinc-500">Ordenado do maior para o menor</span>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="scoreChart"></canvas>
+            <div id="scoreChartEmpty" class="absolute inset-0 flex items-center justify-center text-xs text-zinc-500">
+              Adicione produtos para visualizar o gráfico de Score.
+            </div>
+          </div>
+        </div>
+
+        <!-- Gráfico 2: Pedidos vs. Criadores -->
+        <div class="flex-1 rounded-xl border border-zinc-800/80 bg-surface-900 p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-zinc-100">Pedidos vs. Criadores</h2>
+            <span class="text-[11px] text-zinc-500">Demanda x concorrência</span>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="demandaChart"></canvas>
+            <div id="demandaChartEmpty" class="absolute inset-0 flex items-center justify-center text-xs text-zinc-500">
+              Adicione produtos para comparar demanda e concorrência.
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Ranking e Tabela -->
+    <section class="rounded-xl border border-zinc-800/80 bg-surface-900 overflow-hidden">
+      <!-- Barra de filtros -->
+      <div class="flex flex-col gap-3 border-b border-zinc-800/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-zinc-100">Ranking de gravação</h2>
+          <p class="text-xs text-zinc-500">Ordenado automaticamente do maior Score para o menor.</p>
+        </div>
+
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <input
+            id="buscaNome"
+            type="text"
+            placeholder="Buscar produto..."
+            class="w-full sm:w-52 rounded-lg border border-zinc-800 bg-surface-950 px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:border-zinc-500 focus:outline-none"
+          />
+          <select
+            id="filtroDecisao"
+            class="rounded-lg border border-zinc-800 bg-surface-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-zinc-500 focus:outline-none"
+          >
+            <option value="todas">Todas as decisões</option>
+            <option value="GRAVAR AGORA">Gravar agora (≥ 75)</option>
+            <option value="TESTAR 1 VÍDEO">Testar 1 vídeo (50–74)</option>
+            <option value="NÃO GRAVAR">Não gravar (&lt; 50)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tabela Responsiva -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-zinc-800/80 bg-surface-950/60 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              <th class="px-4 py-3">#</th>
+              <th class="px-4 py-3">Produto</th>
+              <th class="px-4 py-3 text-center">Score</th>
+              <th class="px-4 py-3">Decisão</th>
+              <th class="px-4 py-3">Pedidos</th>
+              <th class="px-4 py-3">CTR</th>
+              <th class="px-4 py-3">Criadores</th>
+              <th class="px-4 py-3">Carrinhos</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaBody" class="divide-y divide-zinc-800/60 text-sm">
+            <!-- Linhas renderizadas via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="flex flex-col items-center justify-center px-6 py-14 text-center">
+        <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-zinc-800 bg-surface-950 text-zinc-500">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <p class="text-sm font-medium text-zinc-200">Nenhum produto cadastrado ainda</p>
+        <p class="mt-1 max-w-sm text-xs text-zinc-500">
+          Preencha os dados da tela “Tendências de produtos” no formulário acima para calcular o Score e montar seu ranking de gravação.
+        </p>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Chave fixa do banco de dados local no localStorage
+    const STORAGE_KEY = 'tiktok_radar_produtos';
+
+    // Estado da aplicação
+    let produtos = [];
+    let scoreChartInstance = null;
+    let demandaChartInstance = null;
+    let idParaExcluir = null;
+
+    // Referências de elementos do DOM
+    const form = document.getElementById('produtoForm');
+    const formTitle = document.getElementById('formTitle');
+    const btnSubmit = document.getElementById('btnSubmit');
+    const btnCancelarEdicao = document.getElementById('btnCancelarEdicao');
+    const editIdInput = document.getElementById('editId');
+
+    const tabelaBody = document.getElementById('tabelaBody');
+    const emptyState = document.getElementById('emptyState');
+    const buscaNomeInput = document.getElementById('buscaNome');
+    const filtroDecisaoSelect = document.getElementById('filtroDecisao');
+
+    const btnExportar = document.getElementById('btnExportar');
+    const inputImportar = document.getElementById('inputImportar');
+
+    const modalConfirm = document.getElementById('modalConfirm');
+    const modalConfirmText = document.getElementById('modalConfirmText');
+    const btnCancelDelete = document.getElementById('btnCancelDelete');
+    const btnConfirmDelete = document.getElementById('btnConfirmDelete');
+
+    // Exibe notificação discreta no canto inferior direito (sem alert)
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = `fixed bottom-5 right-5 z-50 rounded-lg border px-4 py-2.5 text-xs font-medium shadow-2xl transition-all duration-200 ${
+        isError
+          ? 'border-red-500/40 bg-red-950/90 text-red-200'
+          : 'border-zinc-700 bg-zinc-900 text-zinc-100'
+      }`;
+      toast.classList.remove('hidden');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    /**
+     * Calcula o Score (0 a 100) e a Decisão de acordo com as regras definidas.
+     */
+    function calcularScoreEDecisao(item) {
+      // 1. Pedidos (até 30 pts)
+      let ptsPedidos = 0;
+      if (item.pedidos >= 50) ptsPedidos = 20;
+      else if (item.pedidos >= 20) ptsPedidos = 15;
+      else if (item.pedidos >= 10) ptsPedidos = 10;
+      else ptsPedidos = 5;
+
+      if (item.pedidosVar > 0) ptsPedidos += 10;
+      else if (item.pedidosVar === 0) ptsPedidos += 5;
+
+      // 2. CTR (até 25 pts)
+      let ptsCtr = 0;
+      if (item.ctr >= 6) ptsCtr = 25;
+      else if (item.ctr >= 4) ptsCtr = 20;
+      else if (item.ctr >= 2) ptsCtr = 12;
+      else ptsCtr = 5;
+
+      if (item.ctrVar > 0) ptsCtr = Math.min(25, ptsCtr + 3);
+
+      // 3. Criadores / Concorrência (até 20 pts)
+      let ptsCriadores = 0;
+      if (item.criadores <= 15) ptsCriadores = 20;
+      else if (item.criadores <= 40) ptsCriadores = 15;
+      else if (item.criadores <= 100) ptsCriadores = 10;
+      else ptsCriadores = 4;
+
+      // 4. Carrinhos (até 15 pts)
+      let ptsCarrinhos = 0;
+      if (item.carrinhos >= 100) ptsCarrinhos = 15;
+      else if (item.carrinhos >= 40) ptsCarrinhos = 10;
+      else if (item.carrinhos >= 15) ptsCarrinhos = 6;
+      else ptsCarrinhos = 3;
+
+      if (item.carrinhosVar > 0) ptsCarrinhos = Math.min(15, ptsCarrinhos + 3);
+
+      // 5. Execução (até 10 pts)
+      let ptsExecucao = item.emMaos ? 5 : 0;
+      if (item.facilidade === 'rapido') ptsExecucao += 5;
+      else if (item.facilidade === 'medio') ptsExecucao += 3;
+
+      const score = Math.min(100, ptsPedidos + ptsCtr + ptsCriadores + ptsCarrinhos + ptsExecucao);
+
+      let decisao = 'NÃO GRAVAR';
+      if (score >= 75) decisao = 'GRAVAR AGORA';
+      else if (score >= 50) decisao = 'TESTAR 1 VÍDEO';
+
+      return { score, decisao };
+    }
+
+    // Carrega dados do localStorage (começa vazio por padrão)
+    function carregarDados() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          produtos = [];
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        produtos = Array.isArray(parsed)
+          ? parsed.map((p) => {
+              const { score, decisao } = calcularScoreEDecisao(p);
+              return { ...p, score, decisao };
+            })
+          : [];
+      } catch (err) {
+        console.error('Erro ao ler localStorage:', err);
+        produtos = [];
+        showToast('Erro ao carregar dados salvos.', true);
+      }
+    }
+
+    // Salva no localStorage
+    function salvarDados() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(produtos));
+      } catch (err) {
+        console.error('Erro ao salvar no localStorage:', err);
+        showToast('Não foi possível salvar no navegador.', true);
+      }
+    }
+
+    // Formata variação numérica (+12, -3, 0)
+    function formatarVar(valor, sufixo = '') {
+      const num = Number(valor) || 0;
+      if (num > 0) {
+        return `<span class="text-[11px] font-medium text-emerald-400">▲ +${num}${sufixo}</span>`;
+      }
+      if (num < 0) {
+        return `<span class="text-[11px] font-medium text-red-400">▼ ${num}${sufixo}</span>`;
+      }
+      return `<span class="text-[11px] text-zinc-500">• 0${sufixo}</span>`;
+    }
+
+    // Badge de decisão
+    function renderBadgeDecisao(decisao) {
+      if (decisao === 'GRAVAR AGORA') {
+        return `<span class="inline-flex items-center rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-400 whitespace-nowrap">GRAVAR AGORA</span>`;
+      }
+      if (decisao === 'TESTAR 1 VÍDEO') {
+        return `<span class="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-400 whitespace-nowrap">TESTAR 1 VÍDEO</span>`;
+      }
+      return `<span class="inline-flex items-center rounded-md border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-400 whitespace-nowrap">NÃO GRAVAR</span>`;
+    }
+
+    // Cor da barra do Score no Chart.js
+    function corDoScore(score) {
+      if (score >= 75) return '#34d399'; // emerald-400
+      if (score >= 50) return '#fbbf24'; // amber-400
+      return '#f87171'; // red-400
+    }
+
+    // Escapa HTML básico para evitar problemas com nomes contendo < > "
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Retorna lista ordenada por maior Score e filtrada
+    function obterProdutosFiltrados() {
+      const busca = buscaNomeInput.value.trim().toLowerCase();
+      const filtro = filtroDecisaoSelect.value;
+
+      return [...produtos]
+        .sort((a, b) => b.score - a.score)
+        .filter((p) => {
+          const matchNome = p.nome.toLowerCase().includes(busca) || (p.categoria || '').toLowerCase().includes(busca);
+          const matchDecisao = filtro === 'todas' || p.decisao === filtro;
+          return matchNome && matchDecisao;
+        });
+    }
+
+    // Atualiza cards de resumo
+    function atualizarResumo() {
+      document.getElementById('statTotal').textContent = produtos.length;
+      document.getElementById('statGravar').textContent = produtos.filter((p) => p.decisao === 'GRAVAR AGORA').length;
+      document.getElementById('statTestar').textContent = produtos.filter((p) => p.decisao === 'TESTAR 1 VÍDEO').length;
+      document.getElementById('statNaoGravar').textContent = produtos.filter((p) => p.decisao === 'NÃO GRAVAR').length;
+    }
+
+    // Renderiza tabela
+    function renderizarTabela() {
+      const lista = obterProdutosFiltrados();
+      tabelaBody.innerHTML = '';
+
+      if (lista.length === 0) {
+        emptyState.classList.remove('hidden');
+        if (produtos.length > 0) {
+          emptyState.querySelector('p.text-sm').textContent = 'Nenhum produto encontrado com esse filtro';
+          emptyState.querySelector('p.text-xs').textContent = 'Limpe a busca ou troque o filtro de decisão para ver todos os itens.';
+        } else {
+          emptyState.querySelector('p.text-sm').textContent = 'Nenhum produto cadastrado ainda';
+          emptyState.querySelector('p.text-xs').textContent = 'Preencha os dados da tela “Tendências de produtos” no formulário acima para calcular o Score e montar seu ranking de gravação.';
+        }
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      lista.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-surface-850/70 transition-colors';
+
+        const corScore =
+          p.score >= 75 ? 'text-emerald-400' : p.score >= 50 ? 'text-amber-400' : 'text-red-400';
+
+        tr.innerHTML = `
+          <td class="px-4 py-3 text-xs font-medium text-zinc-500">${idx + 1}</td>
+          <td class="px-4 py-3">
+            <div class="font-medium text-zinc-100">${escapeHtml(p.nome)}</div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
+              <span>${escapeHtml(p.categoria || 'Sem categoria')}</span>
+              <span>•</span>
+              <span class="capitalize">${escapeHtml(p.facilidade)}</span>
+              ${p.emMaos ? '<span class="rounded bg-zinc-800 px-1.5 py-0.2 text-zinc-300">Em mãos</span>' : ''}
+            </div>
+          </td>
+          <td class="px-4 py-3 text-center">
+            <span class="text-base font-bold ${corScore}">${p.score}</span>
+          </td>
+          <td class="px-4 py-3">${renderBadgeDecisao(p.decisao)}</td>
+          <td class="px-4 py-3">
+            <div class="text-zinc-200 font-medium">${p.pedidos}</div>
+            <div>${formatarVar(p.pedidosVar)}</div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="text-zinc-200 font-medium">${Number(p.ctr).toFixed(1)}%</div>
+            <div>${formatarVar(p.ctrVar, '%')}</div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="text-zinc-200 font-medium">${p.criadores}</div>
+            <div>${formatarVar(p.criadoresVar)}</div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="text-zinc-200 font-medium">${p.carrinhos}</div>
+            <div>${formatarVar(p.carrinhosVar)}</div>
+          </td>
+          <td class="px-4 py-3">
+            <select
+              data-status-id="${p.id}"
+              class="rounded-md border border-zinc-800 bg-surface-950 px-2 py-1 text-xs text-zinc-200 focus:border-zinc-500 focus:outline-none"
+            >
+              <option value="analisado" ${p.status === 'analisado' ? 'selected' : ''}>Analisado</option>
+              <option value="para_gravar" ${p.status === 'para_gravar' ? 'selected' : ''}>Para gravar</option>
+              <option value="gravado" ${p.status === 'gravado' ? 'selected' : ''}>Gravado</option>
+              <option value="descartado" ${p.status === 'descartado' ? 'selected' : ''}>Descartado</option>
+            </select>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <button
+              type="button"
+              data-edit-id="${p.id}"
+              title="Editar"
+              class="mr-1 rounded-md border border-zinc-800 bg-surface-950 px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:bg-zinc-800 hover:text-white"
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              data-delete-id="${p.id}"
+              title="Excluir"
+              class="rounded-md border border-zinc-800 bg-surface-950 px-2.5 py-1 text-xs font-medium text-red-400 transition hover:bg-red-500/10 hover:border-red-500/30"
+            >
+              Excluir
+            </button>
+          </td>
+        `;
+
+        tabelaBody.appendChild(tr);
+      });
+    }
+
+    // Atualiza gráficos Chart.js
+    function atualizarGraficos() {
+      const ordenados = [...produtos].sort((a, b) => b.score - a.score);
+      const labels = ordenados.map((p) => (p.nome.length > 18 ? p.nome.slice(0, 18) + '…' : p.nome));
+
+      const scoreEmpty = document.getElementById('scoreChartEmpty');
+      const demandaEmpty = document.getElementById('demandaChartEmpty');
+
+      if (ordenados.length === 0) {
+        scoreEmpty.classList.remove('hidden');
+        demandaEmpty.classList.remove('hidden');
+      } else {
+        scoreEmpty.classList.add('hidden');
+        demandaEmpty.classList.add('hidden');
+      }
+
+      // Gráfico 1: Score
+      const ctxScore = document.getElementById('scoreChart').getContext('2d');
+      if (scoreChartInstance) scoreChartInstance.destroy();
+
+      scoreChartInstance = new Chart(ctxScore, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Score',
+              data: ordenados.map((p) => p.score),
+              backgroundColor: ordenados.map((p) => corDoScore(p.score)),
+              borderRadius: 6,
+              maxBarThickness: 42,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#18181b',
+              borderColor: '#3f3f46',
+              borderWidth: 1,
+              titleColor: '#f4f4f5',
+              bodyColor: '#d4d4d8',
+              padding: 10,
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              grid: { color: 'rgba(63, 63, 70, 0.35)' },
+              ticks: { color: '#a1a1aa', font: { size: 11 } },
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: '#a1a1aa', font: { size: 11 } },
+            },
+          },
+        },
+      });
+
+      // Gráfico 2: Pedidos vs. Criadores
+      const ctxDemanda = document.getElementById('demandaChart').getContext('2d');
+      if (demandaChartInstance) demandaChartInstance.destroy();
+
+      demandaChartInstance = new Chart(ctxDemanda, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Pedidos',
+              data: ordenados.map((p) => p.pedidos),
+              backgroundColor: '#e4e4e7',
+              borderRadius: 5,
+              maxBarThickness: 28,
+            },
+            {
+              label: 'Criadores',
+              data: ordenados.map((p) => p.criadores),
+              backgroundColor: '#52525b',
+              borderRadius: 5,
+              maxBarThickness: 28,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: {
+                color: '#a1a1aa',
+                boxWidth: 10,
+                boxHeight: 10,
+                usePointStyle: true,
+                font: { size: 11 },
+              },
+            },
+            tooltip: {
+              backgroundColor: '#18181b',
+              borderColor: '#3f3f46',
+              borderWidth: 1,
+              titleColor: '#f4f4f5',
+              bodyColor: '#d4d4d8',
+              padding: 10,
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(63, 63, 70, 0.35)' },
+              ticks: { color: '#a1a1aa', font: { size: 11 } },
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: '#a1a1aa', font: { size: 11 } },
+            },
+          },
+        },
+      });
+    }
+
+    // Atualiza toda a interface
+    function renderizarTudo() {
+      atualizarResumo();
+      renderizarTabela();
+      atualizarGraficos();
+    }
+
+    // Reseta o formulário para modo "Adicionar"
+    function resetarFormulario() {
+      form.reset();
+      editIdInput.value = '';
+      document.getElementById('pedidosVar').value = 0;
+      document.getElementById('ctrVar').value = 0;
+      document.getElementById('criadoresVar').value = 0;
+      document.getElementById('carrinhosVar').value = 0;
+      formTitle.textContent = 'Adicionar produto';
+      btnSubmit.textContent = 'Salvar produto';
+      btnCancelarEdicao.classList.add('hidden');
+    }
+
+    // Submissão do formulário (Adicionar ou Editar)
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const idAtual = editIdInput.value;
+      const dados = {
+        id: idAtual || String(Date.now()),
+        nome: document.getElementById('nome').value.trim(),
+        categoria: document.getElementById('categoria').value.trim(),
+        pedidos: Number(document.getElementById('pedidos').value) || 0,
+        pedidosVar: Number(document.getElementById('pedidosVar').value) || 0,
+        ctr: Number(document.getElementById('ctr').value) || 0,
+        ctrVar: Number(document.getElementById('ctrVar').value) || 0,
+        criadores: Number(document.getElementById('criadores').value) || 0,
+        criadoresVar: Number(document.getElementById('criadoresVar').value) || 0,
+        carrinhos: Number(document.getElementById('carrinhos').value) || 0,
+        carrinhosVar: Number(document.getElementById('carrinhosVar').value) || 0,
+        facilidade: document.getElementById('facilidade').value,
+        emMaos: document.getElementById('emMaos').checked,
+        status: document.getElementById('status').value,
+      };
+
+      const { score, decisao } = calcularScoreEDecisao(dados);
+      dados.score = score;
+      dados.decisao = decisao;
+
+      if (idAtual) {
+        const idx = produtos.findIndex((p) => p.id === idAtual);
+        if (idx !== -1) produtos[idx] = dados;
+        showToast(`"${dados.nome}" atualizado (Score: ${score}).`);
+      } else {
+        produtos.push(dados);
+        showToast(`"${dados.nome}" adicionado (Score: ${score}).`);
+      }
+
+      salvarDados();
+      resetarFormulario();
+      renderizarTudo();
+    });
+
+    btnCancelarEdicao.addEventListener('click', resetarFormulario);
+
+    // Eventos delegados na tabela (Editar, Excluir, Mudar Status)
+    tabelaBody.addEventListener('click', (e) => {
+      const editBtn = e.target.closest('[data-edit-id]');
+      if (editBtn) {
+        const id = editBtn.getAttribute('data-edit-id');
+        const item = produtos.find((p) => p.id === id);
+        if (!item) return;
+
+        editIdInput.value = item.id;
+        document.getElementById('nome').value = item.nome;
+        document.getElementById('categoria').value = item.categoria || '';
+        document.getElementById('pedidos').value = item.pedidos;
+        document.getElementById('pedidosVar').value = item.pedidosVar;
+        document.getElementById('ctr').value = item.ctr;
+        document.getElementById('ctrVar').value = item.ctrVar;
+        document.getElementById('criadores').value = item.criadores;
+        document.getElementById('criadoresVar').value = item.criadoresVar;
+        document.getElementById('carrinhos').value = item.carrinhos;
+        document.getElementById('carrinhosVar').value = item.carrinhosVar;
+        document.getElementById('facilidade').value = item.facilidade;
+        document.getElementById('emMaos').checked = Boolean(item.emMaos);
+        document.getElementById('status').value = item.status;
+
+        formTitle.textContent = 'Editando produto';
+        btnSubmit.textContent = 'Atualizar produto';
+        btnCancelarEdicao.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-delete-id]');
+      if (delBtn) {
+        idParaExcluir = delBtn.getAttribute('data-delete-id');
+        const item = produtos.find((p) => p.id === idParaExcluir);
+        modalConfirmText.textContent = item
+          ? `Tem certeza que deseja excluir "${item.nome}"?`
+          : 'Essa ação remove o item do seu navegador.';
+        modalConfirm.classList.remove('hidden');
+        modalConfirm.classList.add('flex');
+      }
+    });
+
+    tabelaBody.addEventListener('change', (e) => {
+      const select = e.target.closest('[data-status-id]');
+      if (!select) return;
+      const id = select.getAttribute('data-status-id');
+      const item = produtos.find((p) => p.id === id);
+      if (!item) return;
+      item.status = select.value;
+      salvarDados();
+      showToast(`Status de "${item.nome}" atualizado.`);
+    });
+
+    // Modal de exclusão
+    function fecharModal() {
+      idParaExcluir = null;
+      modalConfirm.classList.add('hidden');
+      modalConfirm.classList.remove('flex');
+    }
+
+    btnCancelDelete.addEventListener('click', fecharModal);
+    btnConfirmDelete.addEventListener('click', () => {
+      if (!idParaExcluir) return;
+      produtos = produtos.filter((p) => p.id !== idParaExcluir);
+      salvarDados();
+      renderizarTudo();
+      if (editIdInput.value === idParaExcluir) resetarFormulario();
+      fecharModal();
+      showToast('Produto excluído.');
+    });
+
+    // Filtros em tempo real
+    buscaNomeInput.addEventListener('input', renderizarTabela);
+    filtroDecisaoSelect.addEventListener('change', renderizarTabela);
+
+    // Exportar JSON (Backup)
+    btnExportar.addEventListener('click', () => {
+      if (produtos.length === 0) {
+        showToast('Não há produtos para exportar.', true);
+        return;
+      }
+      const blob = new Blob([JSON.stringify(produtos, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `radar-tiktok-shop-backup.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado!');
+    });
+
+    // Importar JSON (Backup)
+    inputImportar.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!Array.isArray(imported)) {
+            throw new Error('Formato inválido');
+          }
+          produtos = imported.map((item) => {
+            const normalizado = {
+              id: item.id || String(Date.now() + Math.random()),
+              nome: String(item.nome || 'Sem nome'),
+              categoria: String(item.categoria || ''),
+              pedidos: Number(item.pedidos) || 0,
+              pedidosVar: Number(item.pedidosVar) || 0,
+              ctr: Number(item.ctr) || 0,
+              ctrVar: Number(item.ctrVar) || 0,
+              criadores: Number(item.criadores) || 0,
+              criadoresVar: Number(item.criadoresVar) || 0,
+              carrinhos: Number(item.carrinhos) || 0,
+              carrinhosVar: Number(item.carrinhosVar) || 0,
+              facilidade: ['rapido', 'medio', 'trabalhoso'].includes(item.facilidade) ? item.facilidade : 'medio',
+              emMaos: Boolean(item.emMaos),
+              status: ['analisado', 'para_gravar', 'gravado', 'descartado'].includes(item.status) ? item.status : 'analisado',
+            };
+            const { score, decisao } = calcularScoreEDecisao(normalizado);
+            return { ...normalizado, score, decisao };
+          });
+          salvarDados();
+          renderizarTudo();
+          showToast(`${produtos.length} produto(s) importado(s) com sucesso!`);
+        } catch (err) {
+          console.error(err);
+          showToast('Arquivo JSON inválido.', true);
+        } finally {
+          inputImportar.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Inicialização
+    carregarDados();
+    renderizarTudo();
+  </script>
+</body>
+</html>
